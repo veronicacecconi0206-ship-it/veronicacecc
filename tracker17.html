@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Budget Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght=400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    :root {
+      --bg:          #fff8e1; /* Sfondo giallo luminoso caldo */
+      --surface:     #ffffff;
+      --border:      #f0e8d0; /* Bordi dorati morbidi */
+      --text:        #3a3226; /* Testo cioccolato morbido */
+      --muted:       #9b8e7a; /* Testo secondario sabbia */
+      
+      /* Palette vivace ma rilassante */
+      --pastel-yellow: #fff3c4; /* Saldo - giallo sole */
+      --pastel-green:  #c8f0d8; /* Entrate - menta fresca */
+      --pastel-red:    #ffd6d6; /* Uscite - rosa corallo */
+      --pastel-blue:   #c5eeff; /* Conto / Digitale - azzurro cielo */
+      --pastel-purple: #e8d5ff; /* Prepagata - lavanda */
+      --pastel-orange: #ffe3c0; /* Contanti - pesca */
+      
+      /* Testi accenti vivaci */
+      --text-green:    #1a7a4a;
+      --text-red:      #c0394b;
+      --text-blue:     #1a6fa8;
+      --text-orange:   #c06010;
+      --text-purple:   #6030a0;
+      --text-yellow:   #8a6800;
+      
+      --radius:  16px;
+      --shadow: 0 4px 16px rgba(100, 80, 40, 0.08);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* ── HEADER ── */
+    header {
+      max-width: 950px; margin: 0 auto 2rem;
+      display: flex; align-items: baseline; justify-content: space-between;
+      border-bottom: 2px solid var(--border); padding-bottom: 1rem;
+    }
+    header h1 {
+      font-weight: 900; font-size: 2rem; letter-spacing: -0.5px; color: var(--text);
+    }
+    header span { color: var(--muted); font-size: 1rem; font-weight: 600; }
+
+    /* ── SUMMARY CARDS PASTELLO ── */
+    .summary {
+      max-width: 950px; margin: 0 auto 1.5rem;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.4rem;
+      box-shadow: var(--shadow); transition: transform 0.2s;
+    }
+    .card.balance { background: #ffe0ee; border-color: #f8a0c0; }
+    .card.income  { background: var(--pastel-green); border-color: #7dd8a8; }
+    .card.expense { background: var(--pastel-red); border-color: #f9a0a8; }
+    
+    .card label {
+      display: block; font-size: .75rem; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); margin-bottom: .6rem; font-weight: 700;
+    }
+    .card .amount {
+      font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px;
+    }
+    .card.balance .amount { color: #c0306a; }
+    .card.income  .amount { color: var(--text-green); }
+    .card.expense .amount { color: var(--text-red); }
+    .card-sub { margin-top: .5rem; font-size: .75rem; color: var(--muted); font-weight: 500; }
+
+    /* ── REPOSITOR / DETTAGLI AVANZATI ── */
+    .breakdown-container {
+      max-width: 950px; margin: 0 auto 2rem;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem;
+    }
+    .breakdown-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.2rem; box-shadow: var(--shadow);
+    }
+    .breakdown-title {
+      font-size: .85rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .06em; margin-bottom: .8rem; padding-bottom: .4rem;
+      border-bottom: 1px dashed var(--border);
+    }
+    .breakdown-title.inc { color: var(--text-green); }
+    .breakdown-title.exp { color: var(--text-red); }
+    .breakdown-title.bal { color: var(--text); }
+    
+    .breakdown-row {
+      display: flex; justify-content: space-between; font-size: .88rem; margin-bottom: .5rem; font-weight: 600;
+    }
+    .breakdown-row:last-child { margin-bottom: 0; }
+    .breakdown-row span:first-child { color: var(--muted); font-weight: 500; }
+    .breakdown-subrow {
+      display: flex; justify-content: space-between; font-size: .82rem; margin-bottom: .4rem; padding-left: 1.2rem; color: var(--muted);
+    }
+    .breakdown-subrow span:last-child { color: var(--text); font-weight: 600; }
+
+    /* ── MONTH NAV ── */
+    .month-nav {
+      max-width: 950px; margin: 0 auto 1.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: .8rem 1.4rem; box-shadow: var(--shadow);
+    }
+    .month-nav h2 {
+      font-size: 1.1rem; font-weight: 700; text-transform: capitalize; color: var(--text);
+    }
+    .month-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      font-size: 1.1rem; width: 38px; height: 38px; border-radius: 10px;
+      cursor: pointer; transition: all .2s; display: flex; align-items: center; justify-content: center;
+    }
+    .month-btn:hover { background: #f5e8c0; color: var(--text); }
+
+    /* ── SEZIONI CONTENITORI ── */
+    .section {
+      max-width: 950px; margin: 0 auto 1.5rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+    }
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.1rem 1.4rem; border-bottom: 1px solid #f8a0c0;
+      cursor: pointer; user-select: none; background: #ffe0ee;
+    }
+    .section-header h2 {
+      font-size: .9rem; font-weight: 800; color: #c0306a; text-transform: uppercase; letter-spacing: .08em;
+    }
+    .section-toggle { color: #c0306a; font-size: 1rem; transition: transform .2s; }
+    .section-toggle.open { transform: rotate(180deg); }
+    .section-body { padding: 1.4rem; }
+    .section-body.hidden { display: none; }
+
+    /* ── INPUT / FORM ── */
+    .form-row {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1.3fr auto; gap: .8rem; align-items: end;
+    }
+    .form-row-2 {
+      display: flex; gap: 1.5rem; align-items: center; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--border);
+    }
+    .field { display: flex; flex-direction: column; gap: .4rem; }
+    .field > label { font-size: .75rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .field input, .field select {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: inherit;
+      font-size: .9rem; font-weight: 500; padding: .65rem .8rem; outline: none; transition: border-color .2s;
+    }
+    .field input:focus { border-color: var(--muted); background: #fff; }
+
+    /* Custom Checkbox */
+    .check-label {
+      display: flex; align-items: center; gap: .5rem; font-size: .85rem; color: var(--text); font-weight: 500; cursor: pointer;
+    }
+    .check-label input[type=checkbox] { display: none; }
+    .check-box {
+      width: 20px; height: 20px; border: 2px solid var(--border);
+      border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; transition: all .2s;
+    }
+    .check-label input:checked + .check-box { background: #f5a623; border-color: #f5a623; }
+    .check-label input:checked + .check-box::after { content: '✓'; font-size: .8rem; color: #fff; font-weight: 700; }
+
+    /* Controlli Segmentati (Bottoni Scelta) */
+    .seg-wrapper { display: flex; flex-direction: column; gap: .4rem; }
+    .seg-wrapper > span { font-size: .75rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .seg { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg); padding: 2px; }
+    
+    .seg-btn {
+      flex: 1; text-align: center; padding: .55rem; font-size: .82rem; font-weight: 600;
+      cursor: pointer; color: var(--muted); background: none; border: none; font-family: inherit; border-radius: 8px; transition: all .2s;
+    }
+    .seg-btn.active-income  { background: var(--pastel-green); color: var(--text-green); }
+    .seg-btn.active-expense { background: var(--pastel-red);   color: var(--text-red); }
+
+    .method-seg { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg); padding: 2px; }
+    .method-btn {
+      flex: 1; text-align: center; padding: .55rem; font-size: .82rem; font-weight: 600;
+      cursor: pointer; color: var(--muted); background: none; border: none; font-family: inherit; border-radius: 8px; transition: all .2s;
+    }
+    .method-btn.active { background: #fff; color: var(--text); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+    .subchoice { display: none; margin-top: .4rem; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg); padding: 2px; }
+    .subchoice.visible { display: flex; }
+    .sub-btn {
+      flex: 1; text-align: center; padding: .45rem; font-size: .78rem; font-weight: 600;
+      cursor: pointer; color: var(--muted); background: none; border: none; font-family: inherit; border-radius: 7px; transition: all .2s;
+    }
+    .sub-btn.active { background: var(--pastel-blue); color: var(--text-blue); }
+    .sub-btn.active-orange { background: var(--pastel-orange); color: var(--text-orange); }
+
+    /* BOTTONI AGGIUNGI */
+    .btn-add {
+      background: #f5a623; color: #fff; border: none;
+      border-radius: 12px; font-weight: 800; font-size: .9rem; padding: .7rem 1.4rem;
+      cursor: pointer; transition: background .2s; white-space: nowrap; align-self: end;
+      box-shadow: 0 3px 10px rgba(245, 166, 35, 0.35);
+    }
+    .btn-add:hover { background: #e09518; }
+    
+    .btn-sm {
+      background: #fff; border: 1px solid var(--border); color: var(--muted);
+      font-size: .8rem; font-weight: 600; padding: .4rem .9rem; border-radius: 8px; cursor: pointer; transition: all .2s;
+    }
+    .btn-sm:hover { border-color: var(--text-red); color: var(--text-red); background: var(--pastel-red); }
+
+    /* ── REGISTRO TRANSAZIONI AFFIANCATE COLONNE PASTELLO ── */
+    .transactions-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .transactions-column { display: flex; flex-direction: column; }
+    .transactions-column:first-child { border-right: 1px solid var(--border); }
+    
+    .column-header {
+      padding: 1rem 1.4rem; font-size: .8rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .column-header.inc { background: #edfaf4; color: var(--text-green); }
+    .column-header.exp { background: #fff0f0; color: var(--text-red); }
+    .column-header .total-badge { font-weight: 800; font-size: .95rem; }
+
+    .tx-list { list-style: none; }
+    .tx-item {
+      display: grid; grid-template-columns: 1fr auto auto auto auto;
+      align-items: center; gap: .8rem; padding: 1rem 1.4rem; border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+    .tx-item:hover { background: #fff8e1; }
+    .tx-item:last-child { border-bottom: none; }
+
+    .tx-desc { font-size: .9rem; font-weight: 600; color: var(--text); }
+    .tx-desc small { display: block; color: var(--muted); font-size: .75rem; margin-top: .15rem; font-weight: 500; }
+    .tx-amount { font-weight: 700; font-size: .95rem; white-space: nowrap; }
+    .tx-amount.income  { color: var(--text-green); }
+    .tx-amount.expense { color: var(--text-red); }
+
+    /* BADGES METODI PASTELLO */
+    .tx-badge {
+      font-size: .7rem; padding: .25rem .5rem; border-radius: 8px;
+      text-transform: uppercase; font-weight: 700; white-space: nowrap; letter-spacing: .02em;
+    }
+    .badge-cash-b    { background: var(--pastel-orange); color: var(--text-orange); }
+    .badge-cash-m    { background: #ffd98a;              color: #8a5800; }
+    .badge-conto     { background: var(--pastel-blue);   color: var(--text-blue); }
+    .badge-prepagata { background: var(--pastel-purple); color: var(--text-purple); }
+
+    .tx-receipt { font-size: .95rem; cursor: pointer; opacity: .25; transition: opacity .2s; }
+    .tx-receipt.yes { opacity: 1; filter: grayscale(0); }
+    .tx-delete { background: none; border: none; color: #bbb; font-size: 1.1rem; cursor: pointer; transition: color .2s; padding: 0 .2rem; }
+    .tx-delete:hover { color: var(--text-red); }
+
+    /* ── SEZIONE FONDI CONSERVATI ── */
+    .saved-list { list-style: none; }
+    .saved-item {
+      display: grid; grid-template-columns: auto 1fr auto auto;
+      align-items: center; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--border);
+    }
+    .saved-item:last-child { border-bottom: none; }
+    .saved-desc { font-size: .9rem; font-weight: 600; }
+    .saved-amount { font-weight: 700; font-size: 1rem; color: var(--text); }
+    .saved-form-row {
+      display: grid; grid-template-columns: 2fr 1fr auto; gap: .8rem; align-items: end; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);
+    }
+
+    /* ── PROGRAMMATO ── */
+    .prog-list { list-style: none; }
+    .prog-item {
+      display: grid; grid-template-columns: auto 1fr auto auto auto;
+      align-items: center; gap: .8rem; padding: .9rem 0; border-bottom: 1px solid var(--border);
+    }
+    .prog-item:last-child { border-bottom: none; }
+    .prog-dot { width: 4px; height: 32px; border-radius: 4px; }
+    .prog-dot.income  { background: #5dca8a; }
+    .prog-dot.expense { background: #f07080; }
+    .prog-desc { font-size: .9rem; font-weight: 600; }
+    .prog-desc small { display: block; color: var(--muted); font-size: .75rem; font-weight: 500; }
+    .prog-amount { font-weight: 700; font-size: 1rem; }
+    .prog-amount.income  { color: var(--text-green); }
+    .prog-amount.expense { color: var(--text-red); }
+    
+    .prog-confirm {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: .75rem; font-weight: 600; padding: .3rem .6rem; border-radius: 6px; cursor: pointer; transition: all .2s;
+    }
+    .prog-confirm:hover { background: var(--pastel-green); border-color: #bcd0c7; color: var(--text-green); }
+    .prog-del { background: none; border: none; color: #bbb; font-size: 1.1rem; cursor: pointer; }
+    .prog-del:hover { color: var(--text-red); }
+    .prog-form-row {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1.3fr auto; gap: .8rem; align-items: end; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);
+    }
+
+    /* ── NOTE ── */
+    .notes-area {
+      width: 100%; min-height: 120px; resize: vertical; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: inherit; font-size: .9rem; padding: .9rem 1.1rem; outline: none; line-height: 1.5; font-weight: 500;
+    }
+    .notes-area:focus { border-color: var(--muted); background: #fff; }
+    .notes-meta { margin-top: .5rem; font-size: .75rem; color: var(--muted); text-align: right; }
+
+    .empty-state { text-align: center; color: var(--muted); font-size: .85rem; padding: 2rem 1rem; font-weight: 500; }
+
+    @media (max-width: 768px) {
+      .summary { grid-template-columns: 1fr; gap: .8rem; }
+      .breakdown-container { grid-template-columns: 1fr; gap: .8rem; }
+      .transactions-grid { grid-template-columns: 1fr; }
+      .transactions-column:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+      .form-row, .prog-form-row { grid-template-columns: 1fr; }
+      .form-row .btn-add, .prog-form-row .btn-add { width: 100%; text-align: center; }
+      .saved-form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Budget Tracker</h1>
+  <span id="header-month">// Mese corrente</span>
+</header>
+
+<div class="summary">
+  <div class="card balance">
+    <label>Saldo Complessivo Effettivo</label>
+    <div class="amount" id="balance">€ 0,00</div>
+    <div class="card-sub" id="riporto-line"></div>
+  </div>
+  <div class="card income">
+    <label>Entrate del mese</label>
+    <div class="amount" id="total-income">€ 0,00</div>
+  </div>
+  <div class="card expense">
+    <label>Uscite del mese</label>
+    <div class="amount" id="total-expense">€ 0,00</div>
+  </div>
+</div>
+
+<div class="breakdown-container">
+  <div class="breakdown-box">
+    <div class="breakdown-title inc">Flussi Entrate</div>
+    <div class="breakdown-row"><span>In Contanti:</span><span id="breakdown-inc-cash">€ 0,00</span></div>
+    <div class="breakdown-row"><span>Sul Conto:</span><span id="breakdown-inc-conto">€ 0,00</span></div>
+    
+    <div class="breakdown-title exp" style="margin-top: 1.2rem;">Flussi Uscite</div>
+    <div class="breakdown-row"><span>In Contanti:</span><span id="breakdown-exp-cash">€ 0,00</span></div>
+    <div class="breakdown-row"><span>Dal Conto:</span><span id="breakdown-exp-conto">€ 0,00</span></div>
+    <div class="breakdown-row"><span>Su Prepagata:</span><span id="breakdown-exp-prepagata">€ 0,00</span></div>
+  </div>
+
+  <div class="breakdown-box">
+    <div class="breakdown-title bal">Scomposizione Saldo Totale</div>
+    
+    <div class="breakdown-row" style="color: var(--text-blue);"><span>DIGITALE:</span><span id="bal-digitale">€ 0,00</span></div>
+    <div class="breakdown-subrow"><span>• Sul Conto:</span><span id="sub-bal-conto">€ 0,00</span></div>
+    <div class="breakdown-subrow"><span>• Su Prepagata:</span><span id="sub-bal-prepagata">€ 0,00</span></div>
+    
+    <div class="breakdown-row" style="color: var(--text-orange); margin-top: .6rem;"><span>CONTANTI:</span><span id="bal-contanti">€ 0,00</span></div>
+    <div class="breakdown-subrow"><span>• Banconote:</span><span id="sub-bal-banconote">€ 0,00</span></div>
+    <div class="breakdown-subrow"><span>• Monete:</span><span id="sub-bal-monete">€ 0,00</span></div>
+
+    <div class="breakdown-row" style="margin-top: .6rem; border-top: 1px dashed var(--border); padding-top: .5rem; font-weight: 700;">
+      <span style="color: var(--muted);">CONSERVATI INCLUSI:</span><span id="bal-conservati-somma" style="color: var(--text);">€ 0,00</span>
+    </div>
+  </div>
+</div>
+
+<div class="month-nav">
+  <button class="month-btn" onclick="changeMonth(-1)">&#8592;</button>
+  <h2 id="month-title">—</h2>
+  <button class="month-btn" onclick="changeMonth(+1)">&#8594;</button>
+</div>
+
+<div class="section" id="sec-form">
+  <div class="section-header" onclick="toggleSection('sec-form')">
+    <h2>Nuova transazione</h2>
+    <span class="section-toggle open" id="tog-sec-form">▾</span>
+  </div>
+  <div class="section-body" id="body-sec-form">
+    <div class="form-row">
+      <div class="field">
+        <label for="desc">Descrizione</label>
+        <input type="text" id="desc" placeholder="es. Stipendio, Spesa Conad…" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label for="amount">Importo (€)</label>
+        <input type="number" id="amount" placeholder="0.00" min="0" step="0.01"/>
+      </div>
+      <div class="seg-wrapper">
+        <span>Tipo</span>
+        <div class="seg">
+          <button class="seg-btn active-income" id="btn-income"  onclick="setType('income')">+ Entrata</button>
+          <button class="seg-btn"               id="btn-expense" onclick="setType('expense')">− Uscita</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Metodo</label>
+        <div class="method-seg">
+          <button class="method-btn active" id="btn-cash" onclick="setMethod('cash')">Contanti</button>
+          <button class="method-btn"        id="btn-card" onclick="setMethod('card')">Carta</button>
+        </div>
+        <div class="subchoice" id="subchoice-card">
+          <button class="sub-btn active" id="btn-conto"     onclick="setCard('conto')">Conto</button>
+          <button class="sub-btn"        id="btn-prepagata" onclick="setCard('prepagata')">Prepagata</button>
+        </div>
+        <div class="subchoice visible" id="subchoice-cash">
+          <button class="sub-btn active-orange" id="btn-banconote" onclick="setCashType('banconote')">Banconote</button>
+          <button class="sub-btn"               id="btn-monete"    onclick="setCashType('monete')">Monete</button>
+        </div>
+      </div>
+      <button class="btn-add" onclick="addTransaction()">Aggiungi</button>
+    </div>
+    <div class="form-row-2">
+      <label class="check-label">
+        <input type="checkbox" id="chk-receipt"/>
+        <span class="check-box"></span>
+        Scontrino conservato
+      </label>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="sec-list">
+  <div class="section-header" onclick="toggleSection('sec-list')">
+    <h2>Registro Transazioni</h2>
+    <span class="section-toggle open" id="tog-sec-list">▾</span>
+  </div>
+  <div class="section-body" id="body-sec-list" style="padding:0;">
+    <div style="display:flex; justify-content:flex-end; padding:.8rem 1.4rem; border-bottom:1px solid var(--border); background: #fdf0b0;">
+      <button class="btn-sm" onclick="clearMonth()">Cancella tutto il mese</button>
+    </div>
+    
+    <div class="transactions-grid">
+      <div class="transactions-column">
+        <div class="column-header inc">
+          <span>Entrate</span>
+          <span class="total-badge" id="col-total-income">€ 0,00</span>
+        </div>
+        <ul id="income-list" class="tx-list"></ul>
+      </div>
+      <div class="transactions-column">
+        <div class="column-header exp">
+          <span>Uscite</span>
+          <span class="total-badge" id="col-total-expense">€ 0,00</span>
+        </div>
+        <ul id="expense-list" class="tx-list"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="sec-saved">
+  <div class="section-header" onclick="toggleSection('sec-saved')">
+    <h2>Soldi Conservati (Risparmi / Salvadanaio)</h2>
+    <span class="section-toggle open" id="tog-sec-saved">▾</span>
+  </div>
+  <div class="section-body" id="body-sec-saved">
+    <ul class="saved-list" id="saved-list">
+      <li class="empty-state" style="padding:1rem 0;">Nessun fondo salvato.</li>
+    </ul>
+    
+    <div class="saved-form-row">
+      <div class="field">
+        <label for="s-desc">Nome Fondo / Scopo</label>
+        <input type="text" id="s-desc" placeholder="es. Fondo emergenza, Regali, Salvadanaio casa…" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label for="s-amount">Somma Conservata (€)</label>
+        <input type="number" id="s-amount" placeholder="0.00" min="0" step="0.01"/>
+      </div>
+      <button class="btn-add" onclick="addSavedItem()">Salva Fondo</button>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="sec-prog">
+  <div class="section-header" onclick="toggleSection('sec-prog')">
+    <h2>Entrate &amp; uscite programmate</h2>
+    <span class="section-toggle" id="tog-sec-prog">▾</span>
+  </div>
+  <div class="section-body hidden" id="body-sec-prog">
+    <ul class="prog-list" id="prog-list">
+      <li class="empty-state" style="padding:1rem 0;">Nessuna voce programmata.</li>
+    </ul>
+    <div class="prog-form-row">
+      <div class="field">
+        <label for="p-desc">Descrizione</label>
+        <input type="text" id="p-desc" placeholder="es. Abbonamento Netflix, Bonus…" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label for="p-amount">Importo (€)</label>
+        <input type="number" id="p-amount" placeholder="0.00" min="0" step="0.01"/>
+      </div>
+      <div class="seg-wrapper">
+        <span>Tipo</span>
+        <div class="seg">
+          <button class="seg-btn active-income" id="p-btn-income"  onclick="setProgType('income')">+ Entrata</button>
+          <button class="seg-btn"               id="p-btn-expense" onclick="setProgType('expense')">− Uscita</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Destinazione/Metodo</label>
+        <div class="method-seg">
+          <button class="method-btn active" id="p-btn-cash" onclick="setProgMethod('cash')">Contanti</button>
+          <button class="method-btn"        id="p-btn-card" onclick="setProgMethod('card')">Carta</button>
+        </div>
+        <div class="subchoice" id="p-subchoice-card">
+          <button class="sub-btn active" id="p-btn-conto"     onclick="setProgCard('conto')">Conto</button>
+          <button class="sub-btn"        id="p-btn-prepagata" onclick="setProgCard('prepagata')">Prepagata</button>
+        </div>
+        <div class="subchoice visible" id="p-subchoice-cash">
+          <button class="sub-btn active-orange" id="p-btn-banconote" onclick="setProgCashType('banconote')">Banconote</button>
+          <button class="sub-btn"               id="p-btn-monete"    onclick="setProgCashType('monete')">Monete</button>
+        </div>
+      </div>
+      <button class="btn-add" onclick="addProg()">Aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="sec-notes">
+  <div class="section-header" onclick="toggleSection('sec-notes')">
+    <h2>Note del mese</h2>
+    <span class="section-toggle" id="tog-sec-notes">▾</span>
+  </div>
+  <div class="section-body hidden" id="body-sec-notes">
+    <textarea class="notes-area" id="notes-area" placeholder="Scrivi qui appunti, promemoria del mese..."></textarea>
+    <div class="notes-meta" id="notes-meta">salvato automaticamente</div>
+  </div>
+</div>
+
+<script>
+  /* ════════════════════════════════
+     STATO APPLICAZIONE
+  ════════════════════════════════ */
+  let allTransactions = JSON.parse(localStorage.getItem('txs_v2') || '[]');
+  let allProg         = JSON.parse(localStorage.getItem('prog_v1') || '[]');
+  let allNotes        = JSON.parse(localStorage.getItem('notes_v1') || '{}');
+  let allSaved        = JSON.parse(localStorage.getItem('saved_v1') || '[]'); 
+
+  let currentType   = 'income';
+  let currentMethod = 'cash';
+  let currentCard   = 'conto';
+  let currentCash   = 'banconote';
+  
+  let progType      = 'income';
+  let progMethod    = 'cash';
+  let progCard      = 'conto';
+  let progCash      = 'banconote';
+
+  const today = new Date();
+  let viewYear  = today.getFullYear();
+  let viewMonth = today.getMonth();
+
+  /* ════════════════════════════════
+     LOCAL STORAGE
+  ════════════════════════════════ */
+  function save()      { localStorage.setItem('txs_v2',   JSON.stringify(allTransactions)); }
+  function saveProg()  { localStorage.setItem('prog_v1',  JSON.stringify(allProg)); }
+  function saveNotes() { localStorage.setItem('notes_v1', JSON.stringify(allNotes)); }
+  function saveSaved() { localStorage.setItem('saved_v1', JSON.stringify(allSaved)); }
+
+  /* ════════════════════════════════
+     FORMATTAZIONE UTILS
+  ════════════════════════════════ */
+  function fmt(n) { return '€ ' + n.toFixed(2).replace('.', ','); }
+  function monthKey(y, m) { return y + '-' + String(m+1).padStart(2,'0'); }
+  function monthLabel(y, m) {
+    return new Date(y, m, 1).toLocaleDateString('it-IT', { month:'long', year:'numeric' });
+  }
+
+  function toggleSection(id) {
+    const body = document.getElementById('body-' + id);
+    const tog  = document.getElementById('tog-' + id);
+    body.classList.toggle('hidden');
+    tog.classList.toggle('open');
+  }
+
+  /* ════════════════════════════════
+     CONTROLLI FORM INTERFACCIA
+  ════════════════════════════════ */
+  function setType(t) {
+    currentType = t;
+    document.getElementById('btn-income').className  = 'seg-btn' + (t==='income'  ? ' active-income'  : '');
+    document.getElementById('btn-expense').className = 'seg-btn' + (t==='expense' ? ' active-expense' : '');
+  }
+  function setMethod(m) {
+    currentMethod = m;
+    document.getElementById('btn-cash').classList.toggle('active', m==='cash');
+    document.getElementById('btn-card').classList.toggle('active', m==='card');
+    document.getElementById('subchoice-card').classList.toggle('visible', m==='card');
+    document.getElementById('subchoice-cash').classList.toggle('visible', m==='cash');
+  }
+  function setCard(c) {
+    currentCard = c;
+    document.getElementById('btn-conto').classList.toggle('active', c==='conto');
+    document.getElementById('btn-prepagata').classList.toggle('active', c==='prepagata');
+  }
+  function setCashType(b) {
+    currentCash = b;
+    document.getElementById('btn-banconote').className = 'sub-btn' + (b==='banconote' ? ' active-orange' : '');
+    document.getElementById('btn-monete').className    = 'sub-btn' + (b==='monete'    ? ' active-orange' : '');
+  }
+  
+  /* CONTROLLI PROGRAMMATO */
+  function setProgType(t) {
+    progType = t;
+    document.getElementById('p-btn-income').className  = 'seg-btn' + (t==='income'  ? ' active-income'  : '');
+    document.getElementById('p-btn-expense').className = 'seg-btn' + (t==='expense' ? ' active-expense' : '');
+  }
+  function setProgMethod(m) {
+    progMethod = m;
+    document.getElementById('p-btn-cash').classList.toggle('active', m==='cash');
+    document.getElementById('p-btn-card').classList.toggle('active', m==='card');
+    document.getElementById('p-subchoice-card').classList.toggle('visible', m==='card');
+    document.getElementById('p-subchoice-cash').classList.toggle('visible', m==='cash');
+  }
+  function setProgCard(c) {
+    progCard = c;
+    document.getElementById('p-btn-conto').classList.toggle('active', c==='conto');
+    document.getElementById('p-btn-prepagata').classList.toggle('active', c==='prepagata');
+  }
+  function setProgCashType(b) {
+    progCash = b;
+    document.getElementById('p-btn-banconote').className = 'sub-btn' + (b==='banconote' ? ' active-orange' : '');
+    document.getElementById('p-btn-monete').className    = 'sub-btn' + (b==='monete'    ? ' active-orange' : '');
+  }
+
+  function changeMonth(dir) {
+    viewMonth += dir;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    if (viewMonth <  0) { viewMonth = 11; viewYear--; }
+    render();
+  }
+
+  /* ════════════════════════════════
+     CALCOLI SALDI STORICI
+  ════════════════════════════════ */
+  function getTotalsByMethod() {
+    let conto = 0, prepagata = 0, banconote = 0, monete = 0;
+    allTransactions.forEach(t => {
+      const amt = t.type === 'income' ? t.amount : -t.amount;
+      if (t.method === 'card') {
+        if (t.cardType === 'prepagata') prepagata += amt;
+        else conto += amt;
+      } else {
+        if (t.cashType === 'monete') monete += amt;
+        else banconote += amt;
+      }
+    });
+    return { conto, prepagata, banconote, monete };
+  }
+
+  function badgeHtml(t) {
+    if (t.method === 'cash') {
+      return t.cashType === 'monete' 
+        ? '<span class="tx-badge badge-cash-m">Monete</span>' 
+        : '<span class="tx-badge badge-cash-b">Banconote</span>';
+    }
+    return t.cardType === 'prepagata' 
+      ? '<span class="tx-badge badge-prepagata">Prepagata</span>' 
+      : '<span class="tx-badge badge-conto">Conto</span>';
+  }
+
+  /* ════════════════════════════════
+     RENDER LOGIC
+  ════════════════════════════════ */
+  function render() {
+    const key   = monthKey(viewYear, viewMonth);
+    const label = monthLabel(viewYear, viewMonth);
+
+    document.getElementById('month-title').textContent  = label;
+    document.getElementById('header-month').textContent = '// ' + label;
+
+    const txs = allTransactions.filter(t => t.monthKey === key);
+    
+    // Flussi totali mese corrente
+    const income  = txs.filter(t => t.type==='income' ).reduce((s,t) => s+t.amount, 0);
+    const expense = txs.filter(t => t.type==='expense').reduce((s,t) => s+t.amount, 0);
+
+    document.getElementById('total-income').textContent  = fmt(income);
+    document.getElementById('total-expense').textContent = fmt(expense);
+    document.getElementById('col-total-income').textContent = fmt(income);
+    document.getElementById('col-total-expense').textContent = fmt(expense);
+
+    // Flussi sotto-metodi mensili
+    const incCash  = txs.filter(t => t.type==='income' && t.method==='cash').reduce((s,t) => s+t.amount, 0);
+    const incConto = txs.filter(t => t.type==='income' && t.method==='card' && t.cardType==='conto').reduce((s,t) => s+t.amount, 0);
+    const expCash  = txs.filter(t => t.type==='expense' && t.method==='cash').reduce((s,t) => s+t.amount, 0);
+    const expConto = txs.filter(t => t.type==='expense' && t.method==='card' && t.cardType==='conto').reduce((s,t) => s+t.amount, 0);
+    const expPrep  = txs.filter(t => t.type==='expense' && t.method==='card' && t.cardType==='prepagata').reduce((s,t) => s+t.amount, 0);
+
+    document.getElementById('breakdown-inc-cash').textContent  = fmt(incCash);
+    document.getElementById('breakdown-inc-conto').textContent = fmt(incConto);
+    document.getElementById('breakdown-exp-cash').textContent      = fmt(expCash);
+    document.getElementById('breakdown-exp-conto').textContent     = fmt(expConto);
+    document.getElementById('breakdown-exp-prepagata').textContent = fmt(expPrep);
+
+    // Scomposizione dei Saldi Progressivi Generali
+    const saldi = getTotalsByMethod();
+    const totaleDigitale = saldi.conto + saldi.prepagata;
+    const totaleContanti = saldi.banconote + saldi.monete;
+
+    document.getElementById('bal-digitale').textContent     = fmt(totaleDigitale);
+    document.getElementById('sub-bal-conto').textContent     = fmt(saldi.conto);
+    document.getElementById('sub-bal-prepagata').textContent = fmt(saldi.prepagata);
+
+    document.getElementById('bal-contanti').textContent     = fmt(totaleContanti);
+    document.getElementById('sub-bal-banconote').textContent = fmt(saldi.banconote);
+    document.getElementById('sub-bal-monete').textContent    = fmt(saldi.monete);
+
+    // Soldi Conservati (Risparmi)
+    const sommaConservatiInclusi = allSaved.filter(s => s.includeInTotal).reduce((sum, s) => sum + s.amount, 0);
+    document.getElementById('bal-conservati-somma').textContent = fmt(sommaConservatiInclusi);
+
+    // Calcolo del Saldo Finale Complessivo
+    const saldoTransazioniTotale = saldi.conto + saldi.prepagata + saldi.banconote + saldi.monete;
+    const saldoFinaleComplessivo = saldoTransazioniTotale + sommaConservatiInclusi;
+    document.getElementById('balance').textContent = fmt(saldoFinaleComplessivo);
+
+    // Riporto mese precedente
+    let pY = viewYear, pM = viewMonth - 1;
+    if (pM < 0) { pM = 11; pY--; }
+    const kPrev = monthKey(pY, pM);
+    const prevTransBalance = allTransactions.filter(t => t.monthKey <= kPrev).reduce((s,t) => s + (t.type==='income' ? t.amount : -t.amount), 0);
+    const hasHist = allTransactions.some(t => t.monthKey < key);
+    document.getElementById('riporto-line').textContent = hasHist ? 'Riporto transazioni: ' + fmt(prevTransBalance) : '';
+
+    /* ── RENDERING TABELLE TRANSAZIONI AFFIANCATE ── */
+    const incomeListEl  = document.getElementById('income-list');
+    const expenseListEl = document.getElementById('expense-list');
+
+    const indexed = allTransactions.map((t, i) => ({ t, i })).filter(({ t }) => t.monthKey === key);
+    const incList = indexed.filter(({ t }) => t.type === 'income');
+    const expList = indexed.filter(({ t }) => t.type === 'expense');
+
+    incomeListEl.innerHTML = incList.length ? incList.reverse().map(({ t, i }) => txItemHtml(t, i)).join('') : '<li class="empty-state">Nessuna entrata questo mese</li>';
+    expenseListEl.innerHTML = expList.length ? expList.reverse().map(({ t, i }) => txItemHtml(t, i)).join('') : '<li class="empty-state">Nessuna uscita questo mese</li>';
+
+    renderSavedList();
+    renderProg();
+    document.getElementById('notes-area').value = allNotes[key] || '';
+  }
+
+  function txItemHtml(t, i) {
+    const sign = t.type==='income' ? '+' : '−';
+    const receiptClass = t.receipt ? ' yes' : '';
+    return `
+      <li class="tx-item">
+        <div class="tx-desc">${t.desc}<small>${t.date}</small></div>
+        ${badgeHtml(t)}
+        <span class="tx-amount ${t.type}">${sign} ${fmt(t.amount)}</span>
+        <span class="tx-receipt${receiptClass}" onclick="toggleReceipt(${i})" title="Scontrino">🧾</span>
+        <button class="tx-delete" onclick="deleteTransaction(${i})">✕</button>
+      </li>`;
+  }
+
+  /* ════════════════════════════════
+     AZIONI TRANSAZIONI
+  ════════════════════════════════ */
+  function addTransaction() {
+    const desc   = document.getElementById('desc').value.trim();
+    const amount = parseFloat(document.getElementById('amount').value);
+    const receipt = document.getElementById('chk-receipt').checked;
+
+    if (!desc || !amount || amount <= 0) { alert('Inserisci dati validi.'); return; }
+
+    allTransactions.push({
+      desc, amount,
+      type:     currentType,
+      method:   currentMethod,
+      cardType: currentMethod==='card' ? currentCard : null,
+      cashType: currentMethod==='cash' ? currentCash : null,
+      receipt,
+      monthKey: monthKey(viewYear, viewMonth),
+      date: new Date().toLocaleDateString('it-IT', { day:'2-digit', month:'short', year:'numeric' })
+    });
+
+    save(); render();
+    document.getElementById('desc').value = '';
+    document.getElementById('amount').value = '';
+    document.getElementById('chk-receipt').checked = false;
+  }
+
+  function deleteTransaction(i) { allTransactions.splice(i, 1); save(); render(); }
+  function toggleReceipt(i) { allTransactions[i].receipt = !allTransactions[i].receipt; save(); render(); }
+  
+  function clearMonth() {
+    if (confirm('Cancellare tutte le transazioni di questo mese?')) {
+      const key = monthKey(viewYear, viewMonth);
+      allTransactions = allTransactions.filter(t => t.monthKey !== key);
+      save(); render();
+    }
+  }
+
+  /* ════════════════════════════════
+     GESTIONE SOLDI CONSERVATI
+  ════════════════════════════════ */
+  function renderSavedList() {
+    const list = document.getElementById('saved-list');
+    if (!allSaved.length) {
+      list.innerHTML = '<li class="empty-state" style="padding:1rem 0;">Nessun fondo salvato.</li>';
+      return;
+    }
+    list.innerHTML = allSaved.map((s, i) => {
+      const checked = s.includeInTotal ? 'checked' : '';
+      return `
+        <li class="saved-item">
+          <label class="check-label" title="Scegli se includere questa voce nel Saldo Complessivo Effettivo">
+            <input type="checkbox" ${checked} onclick="toggleSavedInclusion(${i})"/>
+            <span class="check-box"></span>
+            <span style="font-size: 0.72rem; font-weight:700; color: var(--muted);">INCLUDI NEL SALDO</span>
+          </label>
+          <div class="saved-desc">${s.desc}</div>
+          <span class="saved-amount">${fmt(s.amount)}</span>
+          <button class="tx-delete" onclick="deleteSavedItem(${i})">✕</button>
+        </li>`;
+    }).join('');
+  }
+
+  function addSavedItem() {
+    const desc = document.getElementById('s-desc').value.trim();
+    const amount = parseFloat(document.getElementById('s-amount').value);
+    if (!desc || !amount || amount <= 0) return;
+
+    allSaved.push({ desc, amount, includeInTotal: true });
+    saveSaved(); render();
+    document.getElementById('s-desc').value = '';
+    document.getElementById('s-amount').value = '';
+  }
+
+  function toggleSavedInclusion(i) { allSaved[i].includeInTotal = !allSaved[i].includeInTotal; saveSaved(); render(); }
+  function deleteSavedItem(i) { if(confirm('Rimuovere questo fondo?')) { allSaved.splice(i, 1); saveSaved(); render(); } }
+
+  /* ════════════════════════════════
+     GESTIONE PROGRAMMATO
+  ════════════════════════════════ */
+  function renderProg() {
+    const list = document.getElementById('prog-list');
+    if (!allProg.length) {
+      list.innerHTML = '<li class="empty-state" style="padding:1rem 0;">Nessuna voce programmata.</li>';
+      return;
+    }
+    list.innerHTML = allProg.map((p,i) => {
+      const sign = p.type==='income' ? '+' : '−';
+      
+      // Calcolo testo del badge di destinazione pianificato
+      let destLabel = "";
+      if(p.method === 'card') {
+        destLabel = p.cardType === 'prepagata' ? 'Prepagata' : 'Conto';
+      } else {
+        destLabel = p.cashType === 'monete' ? 'Monete' : 'Banconote';
+      }
+      const badgeClass = p.method === 'card' ? (p.cardType === 'prepagata' ? 'badge-prepagata' : 'badge-conto') : (p.cashType === 'monete' ? 'badge-cash-m' : 'badge-cash-b');
+
+      return `
+        <li class="prog-item">
+          <div class="prog-dot ${p.type}"></div>
+          <div class="prog-desc">${p.desc}<small>${p.type==='income'?'entrata':'uscita'} pianificata</small></div>
+          <span class="tx-badge ${badgeClass}">${destLabel}</span>
+          <span class="prog-amount ${p.type}">${sign} ${fmt(p.amount)}</span>
+          <button class="prog-confirm" onclick="confirmProg(${i})">✓ Registra</button>
+          <button class="prog-del" onclick="deleteProg(${i})">✕</button>
+        </li>`;
+    }).join('');
+  }
+
+  function addProg() {
+    const desc = document.getElementById('p-desc').value.trim();
+    const amount = parseFloat(document.getElementById('p-amount').value);
+    if (!desc || !amount || amount <= 0) return;
+    
+    allProg.push({ 
+      desc, 
+      amount, 
+      type: progType,
+      method: progMethod,
+      cardType: progMethod==='card' ? progCard : null,
+      cashType: progMethod==='cash' ? progCash : null
+    });
+    
+    saveProg(); render();
+    document.getElementById('p-desc').value = '';
+    document.getElementById('p-amount').value = '';
+  }
+
+  function deleteProg(i) { allProg.splice(i, 1); saveProg(); render(); }
+
+  function confirmProg(i) {
+    const p = allProg[i];
+    allTransactions.push({
+      desc: p.desc, 
+      amount: p.amount, 
+      type: p.type,
+      method: p.method || 'cash', 
+      cashType: p.cashType || (p.method === 'cash' ? 'banconote' : null), 
+      cardType: p.cardType || (p.method === 'card' ? 'conto' : null), 
+      receipt: false,
+      monthKey: monthKey(viewYear, viewMonth),
+      date: new Date().toLocaleDateString('it-IT', { day:'2-digit', month:'short', year:'numeric' })
+    });
+    allProg.splice(i, 1);
+    save(); saveProg(); render();
+  }
+
+  /* ════════════════════════════════
+     NOTE AUTO-SALVATAGGIO
+  ════════════════════════════════ */
+  let noteTimer = null;
+  document.getElementById('notes-area').addEventListener('input', function() {
+    const key = monthKey(viewYear, viewMonth);
+    allNotes[key] = this.value;
+    document.getElementById('notes-meta').textContent = 'scrittura…';
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => {
+      saveNotes();
+      document.getElementById('notes-meta').textContent = 'salvato ✓';
+    }, 800);
+  });
+
+  // Listener tasto Invio rapido
+  document.getElementById('amount').addEventListener('keydown', e => { if(e.key==='Enter') addTransaction(); });
+  document.getElementById('desc').addEventListener('keydown',   e => { if(e.key==='Enter') addTransaction(); });
+  document.getElementById('s-amount').addEventListener('keydown', e => { if(e.key==='Enter') addSavedItem(); });
+  document.getElementById('s-desc').addEventListener('keydown',   e => { if(e.key==='Enter') addSavedItem(); });
+  document.getElementById('p-amount').addEventListener('keydown', e => { if(e.key==='Enter') addProg(); });
+  document.getElementById('p-desc').addEventListener('keydown',   e => { if(e.key==='Enter') addProg(); });
+
+  render();
+</script>
+</body>
+</html>
